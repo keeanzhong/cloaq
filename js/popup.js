@@ -21,6 +21,10 @@ const uiLanguageSelect = document.querySelector('select[name="uiLanguage"]')
 const extensionEnabledInput = document.querySelector(
   'input[name="extensionEnabled"]'
 )
+const debuggerEnabledInput = document.querySelector(
+  'input[name="debuggerEnabled"]'
+)
+const debuggerStatus = document.getElementById('debuggerStatus')
 const excludedSiteInput = document.getElementById('excludedSiteInput')
 const addExcludedSiteButton = document.getElementById(
   'addExcludedSiteButton'
@@ -43,9 +47,6 @@ const ipCheckIntervalInput = document.querySelector(
 )
 const latitudeInput = document.querySelector('input[name="latitude"]')
 const longitudeInput = document.querySelector('input[name="longitude"]')
-// const debuggerApiModeCheckbox = document.querySelector(
-//   'input[name="debuggerApiMode"]'
-// )
 
 let ipProfile = null
 let excludedSites = []
@@ -213,6 +214,7 @@ const saveToStorage = async () => {
     locale: localeInput.value || null,
     languages: languagesInput.value || null,
     extensionEnabled: extensionEnabledInput.checked,
+    debuggerEnabled: debuggerEnabledInput.checked,
     ipCheckIntervalSeconds: normalizeIpCheckInterval(
       ipCheckIntervalInput.value
     ),
@@ -226,16 +228,84 @@ const saveToStorage = async () => {
   })
 }
 
+const getDebuggerTargets = () =>
+  new Promise((resolve) => {
+    try {
+      chrome.debugger.getTargets((targets) => {
+        const runtimeError = chrome.runtime.lastError
+        resolve(runtimeError || !Array.isArray(targets) ? null : targets)
+      })
+    } catch (error) {
+      resolve(null)
+    }
+  })
+
+const updateDebuggerStatus = async () => {
+  if (!extensionEnabledInput.checked) {
+    debuggerStatus.textContent = translate(
+      getCurrentUiLanguage(),
+      'debuggerStatusExtensionDisabled'
+    )
+    return
+  }
+
+  if (!debuggerEnabledInput.checked) {
+    debuggerStatus.textContent = translate(
+      getCurrentUiLanguage(),
+      'debuggerStatusPaused'
+    )
+    return
+  }
+
+  const targets = await getDebuggerTargets()
+  if (!targets) {
+    debuggerStatus.textContent = translate(
+      getCurrentUiLanguage(),
+      'debuggerStatusUnavailable'
+    )
+    return
+  }
+
+  const attachedTabCount = targets.filter(
+    (target) => target.attached && Number.isInteger(target.tabId)
+  ).length
+  const messageKey = attachedTabCount
+    ? 'debuggerStatusActive'
+    : 'debuggerStatusWaiting'
+
+  debuggerStatus.textContent = translate(
+    getCurrentUiLanguage(),
+    messageKey
+  ).replace('{count}', String(attachedTabCount))
+}
+
+const scheduleDebuggerStatusRefresh = () => {
+  window.setTimeout(updateDebuggerStatus, 250)
+}
+
 const saveUiLanguage = async () => {
   const uiLanguageMode = getUiLanguageMode(uiLanguageSelect.value)
   uiLanguageSelect.value = uiLanguageMode
   applyCurrentUiLanguage()
   await chrome.storage.local.set({ uiLanguage: uiLanguageMode })
+  await updateDebuggerStatus()
 }
 
 const saveExtensionEnabled = async () => {
   applyCurrentUiLanguage()
   await saveToStorage()
+  await updateDebuggerStatus()
+  if (extensionEnabledInput.checked && debuggerEnabledInput.checked) {
+    scheduleDebuggerStatusRefresh()
+  }
+}
+
+const saveDebuggerEnabled = async () => {
+  await saveToStorage()
+  await updateDebuggerStatus()
+  if (debuggerEnabledInput.checked && extensionEnabledInput.checked) {
+    scheduleDebuggerStatusRefresh()
+  }
 }
 
 const loadFromStorage = async () => {
@@ -243,6 +313,7 @@ const loadFromStorage = async () => {
     const storage = await chrome.storage.local.get([
       'configuration',
       'extensionEnabled',
+      'debuggerEnabled',
       'excludedSites',
       'timezone',
       'locale',
@@ -251,11 +322,11 @@ const loadFromStorage = async () => {
       'lat',
       'lon',
       'uiLanguage',
-      // 'useDebuggerApi',
     ])
 
     configurationSelect.value = storage.configuration || 'browserDefault'
     extensionEnabledInput.checked = storage.extensionEnabled !== false
+    debuggerEnabledInput.checked = storage.debuggerEnabled !== false
     excludedSites = normalizeExcludedSites(storage.excludedSites)
     ipCheckIntervalInput.value = normalizeIpCheckInterval(
       storage.ipCheckIntervalSeconds
@@ -269,7 +340,6 @@ const loadFromStorage = async () => {
     )
     uiLanguageSelect.value = getUiLanguageMode(storage.uiLanguage)
     applyCurrentUiLanguage()
-    // debuggerApiModeCheckbox.checked = storage.useDebuggerApi || false
   } catch (error) {
     console.error('Error loading from storage:', error)
   }
@@ -298,6 +368,7 @@ infoButton.addEventListener('click', () =>
 )
 uiLanguageSelect.addEventListener('change', saveUiLanguage)
 extensionEnabledInput.addEventListener('change', saveExtensionEnabled)
+debuggerEnabledInput.addEventListener('change', saveDebuggerEnabled)
 addExcludedSiteButton.addEventListener('click', () =>
   addExcludedSite(excludedSiteInput.value)
 )
@@ -315,13 +386,16 @@ languagesInput.addEventListener('input', handleInputChange)
 ipCheckIntervalInput.addEventListener('input', debouncedSaveToStorage)
 latitudeInput.addEventListener('input', handleInputChange)
 longitudeInput.addEventListener('input', handleInputChange)
-// debuggerApiModeCheckbox.addEventListener('change', saveToStorage)
 
 chrome.storage.onChanged.addListener((changes, areaName) => {
   if (areaName !== 'local') return
 
   if (changes.extensionEnabled) {
     extensionEnabledInput.checked = changes.extensionEnabled.newValue !== false
+  }
+
+  if (changes.debuggerEnabled) {
+    debuggerEnabledInput.checked = changes.debuggerEnabled.newValue !== false
   }
 
   if (changes.uiLanguage) {
@@ -340,9 +414,22 @@ chrome.storage.onChanged.addListener((changes, areaName) => {
   if (changes.extensionEnabled || changes.uiLanguage || changes.timezone) {
     applyCurrentUiLanguage()
   }
+
+  if (
+    changes.extensionEnabled ||
+    changes.debuggerEnabled ||
+    changes.uiLanguage ||
+    changes.timezone
+  ) {
+    updateDebuggerStatus()
+    if (extensionEnabledInput.checked && debuggerEnabledInput.checked) {
+      scheduleDebuggerStatusRefresh()
+    }
+  }
 })
 
 await loadFromStorage()
+await updateDebuggerStatus()
 
 if (extensionEnabledInput.checked) {
   if (configurationSelect.value === 'ipAddress') {

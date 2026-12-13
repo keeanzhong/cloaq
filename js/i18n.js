@@ -5,6 +5,19 @@ const messages = {
     extensionEnabled: 'Enable Cloaq',
     extensionEnabledDescription:
       "Off uses your browser's local environment without Cloaq overrides.",
+    debuggerMode: 'Browser overrides',
+    debuggerModeDescription:
+      'Turn off to end debugger sessions and stop page overrides. Background IP checks can continue.',
+    debuggerStatusExtensionDisabled:
+      'Cloaq is off. Browser overrides and IP checks are paused.',
+    debuggerStatusPaused:
+      'Browser overrides are off. Pages use browser defaults; background IP checks can continue.',
+    debuggerStatusActive:
+      'Debugger is active on {count} tab(s). Chrome may show its security notice.',
+    debuggerStatusWaiting:
+      'Browser overrides are enabled. No eligible tab is currently being overridden.',
+    debuggerStatusUnavailable:
+      'Browser override mode is enabled, but its live status is unavailable.',
     excludedSites: 'Excluded Sites',
     excludedSitePlaceholder: 'example.com',
     addSite: 'Add',
@@ -41,9 +54,9 @@ const messages = {
     ipAddressTitle: 'IP Address',
     ipAddressText:
       'Cloaq does not change your IP address. To change your IP address you will need a VPN or proxy.',
-    debuggingTitle: 'Hide Debugging Notification Bar',
+    debuggingTitle: 'Chrome Debugger Notice',
     debuggingText:
-      'While the extension is on, a notification bar becomes visible. Hiding the bar can be done by using the --silent-debugger-extension-api flag.',
+      "Chrome controls this security notice. While debugger overrides are active, the notice cannot be hidden by the extension. Turn off Browser overrides in the popup to end debugger sessions and stop page spoofing; background IP checks can continue. Clicking Chrome's Cancel button pauses debugger mode until you turn it on again.",
     flagInstructions: 'Instructions on how to run Chrome with flags.',
   },
   'zh-CN': {
@@ -52,6 +65,15 @@ const messages = {
     extensionEnabled: '启用 Cloaq',
     extensionEnabledDescription:
       '关闭后撤销 Cloaq 覆盖，网页跟随浏览器本地环境。',
+    debuggerMode: '网页环境覆盖',
+    debuggerModeDescription:
+      '关闭后结束调试会话并停止网页伪装；启用 Cloaq 时，IP 后台检查仍可继续。',
+    debuggerStatusExtensionDisabled: 'Cloaq 已关闭，网页覆盖和 IP 检查均已暂停。',
+    debuggerStatusPaused:
+      '网页覆盖已关闭，网页使用浏览器默认环境；启用 Cloaq 时仍可后台检查 IP。',
+    debuggerStatusActive: '正在为 {count} 个标签页启用调试覆盖，Chrome 可能显示安全提示。',
+    debuggerStatusWaiting: '网页覆盖已启用，当前没有正在覆盖的普通网页。',
+    debuggerStatusUnavailable: '网页覆盖模式已启用，但暂时无法读取实时调试状态。',
     excludedSites: '排除网站',
     excludedSitePlaceholder: 'example.com',
     addSite: '添加',
@@ -87,9 +109,9 @@ const messages = {
     ipAddressTitle: 'IP 地址',
     ipAddressText:
       'Cloaq 不会改变你的真实 IP 地址。如需改变 IP，请使用 VPN 或代理。',
-    debuggingTitle: '隐藏调试通知栏',
+    debuggingTitle: 'Chrome 调试提示',
     debuggingText:
-      '扩展启用时浏览器会显示调试通知栏。可通过 --silent-debugger-extension-api 启动参数隐藏它。',
+      '该安全提示由 Chrome 控制。调试覆盖启用时，扩展不能单独隐藏提示。可在插件弹窗关闭“网页环境覆盖”以结束调试会话并停止网页伪装；启用 Cloaq 时，IP 后台检查仍可继续。点击 Chrome 的“取消”会暂停调试模式，直到你在插件中重新开启。',
     flagInstructions: '查看如何使用 Chrome 启动参数。',
   },
 }
