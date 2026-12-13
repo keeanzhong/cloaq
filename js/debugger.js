@@ -6,6 +6,9 @@ import {
 const DEBUGGER_PROTOCOL_VERSION = '1.3'
 const tabOperationQueues = new Map()
 
+const isDebuggerModeEnabled = (settings = {}) =>
+  settings.debuggerEnabled !== false
+
 const EXPECTED_LIFECYCLE_ERRORS = [
   /cannot access a (chrome|edge)(-extension)?:\/\/ url/i,
   /cannot access contents of url/i,
@@ -291,4 +294,19 @@ const detachDebugger = async () => {
   await Promise.all(tabIds.map(detachDebuggerForTab))
 }
 
-export { attachDebugger, detachDebugger, detachDebuggerForTab }
+chrome.debugger.onDetach.addListener((_source, reason) => {
+  if (reason !== 'canceled_by_user') return
+
+  chrome.storage.local
+    .set({ debuggerEnabled: false })
+    .catch((error) =>
+      console.error('Could not pause debugger mode:', error.message)
+    )
+})
+
+export {
+  attachDebugger,
+  detachDebugger,
+  detachDebuggerForTab,
+  isDebuggerModeEnabled,
+}

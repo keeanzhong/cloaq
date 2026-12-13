@@ -1,4 +1,9 @@
-import { attachDebugger, detachDebugger, detachDebuggerForTab } from './debugger.js'
+import {
+  attachDebugger,
+  detachDebugger,
+  detachDebuggerForTab,
+  isDebuggerModeEnabled,
+} from './debugger.js'
 import { buildIpConfiguration, hasSpoofingConfiguration } from './configurationUtils.js'
 import { fetchIpProfile } from './ipLookup.js'
 import { isUrlExcluded } from './siteExclusions.js'
@@ -6,6 +11,7 @@ import { getUpdatedTabUrl, isConfigurableUrl } from './tabUtils.js'
 
 const SETTINGS_KEYS = [
   'extensionEnabled',
+  'debuggerEnabled',
   'excludedSites',
   'configuration',
   'timezone',
@@ -178,6 +184,7 @@ const applySettingsToTab = async (tabId, url = '') => {
 
   if (
     !isExtensionEnabled(settings) ||
+    !isDebuggerModeEnabled(settings) ||
     isUrlExcluded(targetUrl, settings.excludedSites) ||
     !hasSpoofingConfiguration(settings)
   ) {

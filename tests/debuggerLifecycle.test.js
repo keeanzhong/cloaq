@@ -3,6 +3,8 @@ import test from 'node:test'
 
 const debuggerCalls = []
 const warnings = []
+const debuggerDetachListeners = []
+const storageWrites = []
 let attachedTabIds = new Set()
 let nextErrors = new Map()
 let lastErrorValue = null
@@ -25,7 +27,20 @@ const completeCallback = (key, callback, result) => {
 
 globalThis.chrome = {
   runtime: {},
+  storage: {
+    local: {
+      set(values) {
+        storageWrites.push(values)
+        return Promise.resolve()
+      },
+    },
+  },
   debugger: {
+    onDetach: {
+      addListener(listener) {
+        debuggerDetachListeners.push(listener)
+      },
+    },
     attach(target, version, callback) {
       debuggerCalls.push(['attach', target.tabId, version])
       if (!completeCallback('attach', callback)) {
@@ -63,13 +78,18 @@ Object.defineProperty(chrome.runtime, 'lastError', {
 const originalWarn = console.warn
 console.warn = (...args) => warnings.push(args.join(' '))
 
-const { attachDebugger, detachDebuggerForTab } = await import(
+const {
+  attachDebugger,
+  detachDebuggerForTab,
+  isDebuggerModeEnabled,
+} = await import(
   '../js/debugger.js'
 )
 
 const reset = () => {
   debuggerCalls.length = 0
   warnings.length = 0
+  storageWrites.length = 0
   attachedTabIds = new Set()
   nextErrors = new Map()
   lastErrorValue = null
@@ -209,4 +229,26 @@ test('serializes attach then detach operations for the same tab', async () => {
   assert.ok(attachIndex >= 0)
   assert.ok(detachIndex > attachIndex)
   assert.equal(attachedTabIds.has(404), false)
+})
+
+test('debugger mode stays enabled by default and can be paused', () => {
+  assert.equal(isDebuggerModeEnabled({}), true)
+  assert.equal(isDebuggerModeEnabled({ debuggerEnabled: true }), true)
+  assert.equal(isDebuggerModeEnabled({ debuggerEnabled: false }), false)
+})
+
+test('pauses debugger mode when the user cancels Chrome debugging', async () => {
+  reset()
+  debuggerDetachListeners[0]({ tabId: 505 }, 'canceled_by_user')
+  await Promise.resolve()
+
+  assert.deepEqual(storageWrites, [{ debuggerEnabled: false }])
+})
+
+test('does not pause debugger mode when a target closes', async () => {
+  reset()
+  debuggerDetachListeners[0]({ tabId: 606 }, 'target_closed')
+  await Promise.resolve()
+
+  assert.deepEqual(storageWrites, [])
 })

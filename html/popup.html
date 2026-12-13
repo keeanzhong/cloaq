@@ -48,6 +48,24 @@
     </label>
 
     <div>
+      <label class="flex cursor-pointer items-center justify-between gap-4" for="debuggerEnabled">
+        <span class="min-w-0">
+          <span class="block font-medium" data-i18n="debuggerMode">Browser overrides</span>
+          <span class="mt-1 block text-xs text-lightGrey" data-i18n="debuggerModeDescription">
+            Turn off to end debugger sessions and stop page overrides. Background IP checks can continue.
+          </span>
+        </span>
+        <span class="relative inline-flex h-6 w-11 shrink-0 items-center">
+          <input type="checkbox" id="debuggerEnabled" name="debuggerEnabled" class="peer sr-only">
+          <span class="absolute inset-0 rounded-full bg-borderDark transition-colors peer-checked:bg-offBlack"></span>
+          <span
+            class="absolute left-1 h-4 w-4 rounded-full bg-white transition-transform peer-checked:translate-x-5"></span>
+        </span>
+      </label>
+      <p id="debuggerStatus" class="mt-2 text-xs text-lightGrey" role="status" aria-live="polite"></p>
+    </div>
+
+    <div>
       <h2 class="section-title" data-i18n="excludedSites">Excluded Sites</h2>
       <div class="flex gap-2">
         <input type="text" id="excludedSiteInput" class="input" placeholder="example.com"
